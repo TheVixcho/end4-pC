@@ -16,7 +16,11 @@ Singleton {
     Connections {
         target: Persistent
         function onReadyChanged() {
-            root.inhibit = Persistent.states.idle.inhibit;
+            if (!Persistent.isNewHyprlandInstance) {
+                root.inhibit = Persistent.states.idle.inhibit;
+            } else {
+                Persistent.states.idle.inhibit = root.inhibit;
+            }
         }
     }
 

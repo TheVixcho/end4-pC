@@ -10,15 +10,12 @@ Rectangle {
     property bool loading: true
     property double pullProgress: 0
 
-    property color colBg: Appearance.colors.colPrimaryContainer
-    property color colShape: Appearance.colors.colOnPrimaryContainer
-
     // Size, color
     property double implicitSize: 48
     implicitWidth: implicitSize
     implicitHeight: implicitSize
     radius: Math.min(width, height) / 2
-    color: colBg
+    color: Appearance.colors.colPrimaryContainer
     property double baseShapeSize: root.implicitSize * 0.7
     property double leapZoomSize: root.baseShapeSize * 1.2
     property double leapZoomProgress: 0
@@ -85,7 +82,7 @@ Rectangle {
             const progressSecondHalf = Math.max(root.leapZoomProgress - 0.5, 0) * 2;
             return root.baseShapeSize + leapZoomDiff * progressFirstHalf - leapZoomDiff * progressSecondHalf;
         }
-        color: root.colShape
+        color: Appearance.colors.colOnPrimaryContainer
 
         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }

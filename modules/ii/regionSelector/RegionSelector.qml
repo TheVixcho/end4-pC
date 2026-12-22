@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs
 import qs.modules.common
-import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -34,17 +33,6 @@ Scope {
     }
 
     function screenshot() {
-        if (Persistent.states.record.enable) {
-            const saveDir = Config.options.screenSnip.savePath !== "" ? Config.options.screenSnip.savePath : "";
-            if (saveDir !== "") {
-                const cmd = `mkdir -p '${saveDir}' && filePath="${saveDir}/screenshot-$(date '+%Y-%m-%d_%H.%M.%S').png" && grim -g "$(slurp)" "$filePath" && cat "$filePath" | wl-copy --type image/png && notify-send "Screenshot Saved" "Saved to $filePath" -a "Screen Snip" -i "image-x-generic"`;
-                Quickshell.execDetached(["bash", "-c", cmd]);
-            } else {
-                const cmd = `grim -g "$(slurp)" - | wl-copy --type image/png && notify-send "Screenshot Copied" "Copied to clipboard" -a "Screen Snip" -i "image-x-generic"`;
-                Quickshell.execDetached(["bash", "-c", cmd]);
-            }
-            return;
-        }
         root.action = RegionSelection.SnipAction.Copy
         root.selectionMode = RegionSelection.SelectionMode.RectCorners
         GlobalStates.regionSelectorOpen = true
@@ -66,30 +54,19 @@ Scope {
         GlobalStates.regionSelectorOpen = true
     }
 
-    function qr() {
-        root.action = RegionSelection.SnipAction.QrCode
-        root.selectionMode = RegionSelection.SelectionMode.RectCorners
-        GlobalStates.regionSelectorOpen = true
-    }
-
     function record() {
-        if (Persistent.states.record.enable) {
-            Quickshell.execDetached([Directories.recordScriptPath]);
-            return;
-        }
         root.action = RegionSelection.SnipAction.Record
         root.selectionMode = RegionSelection.SelectionMode.RectCorners
+        // If already open then re-trigger to stop recording
+        if (GlobalStates.regionSelectorOpen) GlobalStates.regionSelectorOpen = false
         GlobalStates.regionSelectorOpen = true
     }
 
     function recordWithSound() {
-        if (Persistent.states.record.enable) {
-            Quickshell.execDetached([Directories.recordScriptPath]);
-            return;
-        }
-        Config.options.screenRecord.systemAudio = true
-        root.action = RegionSelection.SnipAction.Record
+        root.action = RegionSelection.SnipAction.RecordWithSound
         root.selectionMode = RegionSelection.SelectionMode.RectCorners
+        // If already open then re-trigger to stop recording
+        if (GlobalStates.regionSelectorOpen) GlobalStates.regionSelectorOpen = false
         GlobalStates.regionSelectorOpen = true
     }
 
@@ -105,9 +82,6 @@ Scope {
         function ocr() {
             root.ocr()
         }
-        function qr() {
-            root.qr()
-        }
         function record() {
             root.record()
         }
@@ -116,32 +90,27 @@ Scope {
         }
     }
 
-    CompositorGlobalShortcut {
+    GlobalShortcut {
         name: "regionScreenshot"
         description: "Takes a screenshot of the selected region"
         onPressed: root.screenshot()
     }
-    CompositorGlobalShortcut {
+    GlobalShortcut {
         name: "regionSearch"
         description: "Searches the selected region"
         onPressed: root.search()
     }
-    CompositorGlobalShortcut {
+    GlobalShortcut {
         name: "regionOcr"
         description: "Recognizes text in the selected region"
         onPressed: root.ocr()
     }
-    CompositorGlobalShortcut {
-        name: "regionQr"
-        description: "Scans a QR code in the selected region"
-        onPressed: root.qr()
-    }
-    CompositorGlobalShortcut {
+    GlobalShortcut {
         name: "regionRecord"
         description: "Records the selected region"
         onPressed: root.record()
     }
-    CompositorGlobalShortcut {
+    GlobalShortcut {
         name: "regionRecordWithSound"
         description: "Records the selected region with sound"
         onPressed: root.recordWithSound()

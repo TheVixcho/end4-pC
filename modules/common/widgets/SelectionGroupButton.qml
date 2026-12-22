@@ -3,27 +3,21 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
 GroupButton {
     id: root
+    horizontalPadding: 12
+    verticalPadding: 8
     bounce: false
     property string buttonIcon
     property bool leftmost: false
     property bool rightmost: false
-
-    property bool isDragging: false
-    readonly property bool showToggled: root.toggled && root.enabled
-    property color colText: root.showToggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
-
-    leftRadius: (showToggled || leftmost) ? (height / 2) : Appearance.rounding.unsharpenmore
-    rightRadius: (showToggled || rightmost) ? (height / 2) : Appearance.rounding.unsharpenmore
-
-    horizontalPadding: 12
-    verticalPadding: 8 
-
+    leftRadius: (toggled || leftmost) ? (height / 2) : Appearance.rounding.unsharpenmore
+    rightRadius: (toggled || rightmost) ? (height / 2) : Appearance.rounding.unsharpenmore
     colBackground: Appearance.colors.colSecondaryContainer
     colBackgroundHover: Appearance.colors.colSecondaryContainerHover
     colBackgroundActive: Appearance.colors.colSecondaryContainerActive
@@ -42,28 +36,26 @@ GroupButton {
                     anchors.centerIn: parent
                     text: root.buttonIcon
                     iconSize: Appearance.font.pixelSize.larger
-                    color: root.colText
-
-                    Behavior on color { ColorAnimation { duration: 180 } }
+                    color: root.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
                 }
             }
         }
 
         Item {
             implicitWidth: root.buttonText?.length > 0 ? textItem.implicitWidth : 0
-            implicitHeight: textMetrics.height
+            implicitHeight: textMetrics.height // Force height to that of regular text
+
             TextMetrics {
                 id: textMetrics
                 font.family: Appearance.font.family.main
                 text: "Abc"
             }
+
             StyledText {
                 id: textItem
                 anchors.centerIn: parent
-                color: root.colText
+                color: root.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
                 text: root.buttonText
-
-                Behavior on color { ColorAnimation { duration: 180 } }
             }
         }
     }

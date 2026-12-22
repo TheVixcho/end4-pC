@@ -9,11 +9,10 @@ import QtQuick.Layouts
  */
 Rectangle {
     id: root
-    default property alias data: rowLayout.data
+    default property alias groupData: rowLayout.data
     property alias uniformCellSizes: rowLayout.uniformCellSizes
     property real spacing: 5
     property real padding: 0
-    property bool glass: false
     property alias clickIndex: rowLayout.clickIndex
     property alias childrenCount: rowLayout.childrenCount
 
@@ -27,19 +26,19 @@ Rectangle {
         return total + rowLayout.spacing * (rowLayout.children.length - 1);
     }
 
-    radius: Appearance.rounding.normal
+    topLeftRadius: rowLayout.children.length > 0 ? (rowLayout.children[0].radius + padding) : 
+        Appearance?.rounding?.small
+    bottomLeftRadius: topLeftRadius
+    topRightRadius: rowLayout.children.length > 0 ? (rowLayout.children[rowLayout.children.length - 1].radius + padding) : 
+        Appearance?.rounding?.small
+    bottomRightRadius: topRightRadius
 
     color: "transparent"
     width: root.contentWidth + padding * 2
     implicitHeight: rowLayout.implicitHeight + padding * 2
     implicitWidth: root.contentWidth + padding * 2
     
-    children: [WindowGlass {
-        anchors.fill: parent
-        glassEnabled: root.glass && root.color.a > 0
-        cardRadius: root.radius
-        tint: root.color
-    }, RowLayout {
+    children: [RowLayout {
         id: rowLayout
         anchors.fill: parent
         anchors.margins: root.padding

@@ -8,15 +8,11 @@ import QtQuick.Layouts
 
 RippleButton {
     id: root
-    glass: true
     property string displayText: ""
-    property color buttonColor: Appearance.colors.colLayer2
-    colBackground: buttonColor
-    colBackgroundHover: Appearance.colors.colPrimaryContainer
-    buttonRadius: Appearance.rounding.full
+    colBackground: Appearance.colors.colLayer2
 
-    implicitWidth: contentItem.implicitWidth + horizontalPadding * 2 + 10
-    implicitHeight: contentItem.implicitHeight + verticalPadding * 2 + 20 
+    implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+    implicitHeight: contentItem.implicitHeight + verticalPadding * 2
 
     contentItem: Item {
         anchors.centerIn: parent

@@ -1,12 +1,11 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
-import qs
 import qs.modules.common
-import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 /**
  * Automatically reloads generated material colors.
@@ -30,24 +29,12 @@ Singleton {
                 Appearance.m3colors[m3Key] = json[key]
             }
         }
+        
         Appearance.m3colors.darkmode = (Appearance.m3colors.m3background.hslLightness < 0.5)
-        // Custom window border colors are stored as palette roles, so they
-        // have to be pushed to Hyprland again whenever the palette changes.
-        HyprlandConfig.applyBorderColors()
     }
 
     function resetFilePathNextTime() {
         resetFilePathNextWallpaperChange.enabled = true
-    }
-
-    function useLockTheme() {
-        root.filePath = ""
-        root.filePath = Directories.generatedLockMaterialThemePath
-    }
-
-    function useLiveTheme() {
-        root.filePath = ""
-        root.filePath = Directories.generatedMaterialThemePath
     }
 
     Connections {
@@ -71,7 +58,7 @@ Singleton {
         }
     }
 
-    FileView {
+	FileView { 
         id: themeFileView
         path: Qt.resolvedUrl(root.filePath)
         watchChanges: true
@@ -84,5 +71,27 @@ Singleton {
             root.applyColors(fileContent)
         }
         onLoadFailed: root.resetFilePathNextTime();
+    }
+
+    function toggleLightDark() {
+        const currentlyDark = Appearance.m3colors.darkmode;
+        Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", currentlyDark ? "light" : "dark", "--noswitch"]);
+    }
+
+    GlobalShortcut {
+        name: "toggleLightDark"
+        description: "Toggles between dark theme and light theme"
+
+        onPressed: {
+            root.toggleLightDark();
+        }
+    }
+
+    IpcHandler {
+        target: "theme"
+
+        function toggleLightDark(): void {
+            root.toggleLightDark();
+        }
     }
 }

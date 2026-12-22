@@ -1,25 +1,30 @@
 import qs.modules.common
-import qs.services
 import QtQuick
 
 StyledText {
     id: root
-
     property real iconSize: Appearance?.font.pixelSize.small ?? 16
     property real fill: 0
-
-    property real resolvedFill: fill >= 0.5 ? 1.0 : 0.0
-
+    property real truncatedFill: fill.toFixed(1) // Reduce memory consumption spikes from constant font remapping
     renderType: Text.NativeRendering
-
     font {
         hintingPreference: Font.PreferNoHinting
-        family: Fonts?.iconMaterialFamily ?? "Material Symbols Lite"
+        family: Appearance?.font.family.iconMaterial ?? "Material Symbols Rounded"
         pixelSize: iconSize
-        weight: resolvedFill > 0.5 ? Font.DemiBold : Font.Normal
-        variableAxes: {
-            "FILL": resolvedFill,
+        weight: Font.Normal + (Font.DemiBold - Font.Normal) * truncatedFill
+        variableAxes: { 
+            "FILL": truncatedFill,
+            // "wght": font.weight,
+            // "GRAD": 0,
             "opsz": iconSize,
+        }
+    }
+
+    Behavior on fill { // Leaky leaky, no good
+        NumberAnimation {
+            duration: Appearance?.animation.elementMoveFast.duration ?? 200
+            easing.type: Appearance?.animation.elementMoveFast.type ?? Easing.BezierSpline
+            easing.bezierCurve: Appearance?.animation.elementMoveFast.bezierCurve ?? [0.34, 0.80, 0.34, 1.00, 1, 1]
         }
     }
 }

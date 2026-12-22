@@ -1,4 +1,3 @@
-
 pragma ComponentBehavior: Bound
 import qs
 import qs.services
@@ -19,8 +18,18 @@ Item {
     readonly property var toplevels: ToplevelManager.toplevels
     // Clamp to avoid lock-screen temp workspace (2147483647 - N) leaking into UI
     readonly property int effectiveActiveWorkspaceId: Math.max(1, Math.min(100, monitor?.activeWorkspace?.id ?? 1))
-    readonly property int workspacesShown: Config.options.overview.rows * Config.options.overview.columns
-    readonly property int workspaceGroup: Math.floor((effectiveActiveWorkspaceId - 1) / workspacesShown)
+    // Only the workspaces of this monitor, plus one empty one to drag windows into
+    readonly property var shownWorkspaces: {
+        const all = HyprlandData.workspaces;
+        const ids = all.filter(ws => ws.monitor === root.monitor?.name && ws.id >= 1 && ws.id <= 100).map(ws => ws.id);
+        if (!ids.includes(effectiveActiveWorkspaceId)) ids.push(effectiveActiveWorkspaceId);
+        let free = 1;
+        while (ids.includes(free) || all.some(ws => ws.id === free)) free++;
+        ids.push(free);
+        return ids.sort((a, b) => a - b);
+    }
+    readonly property int columns: Math.max(1, Math.min(Config.options.overview.columns, shownWorkspaces.length))
+    readonly property int rows: Math.max(1, Math.ceil(shownWorkspaces.length / columns))
     property bool monitorIsFocused: (Hyprland.focusedMonitor?.name == monitor.name)
     property var windows: HyprlandData.windowList
     property var windowByAddress: HyprlandData.windowByAddress
@@ -55,18 +64,16 @@ Item {
     property list<OverviewWindow> windowWidgets: []
     
     function getWsRow(ws) {
-        // 1-indexed workspace, 0-indexed row
-        var normalRow = Math.floor((ws - 1) / Config.options.overview.columns) % Config.options.overview.rows;
-        return (Config.options.overview.orderBottomUp ? Config.options.overview.rows - normalRow - 1 : normalRow);
+        // workspace id -> 0-indexed row
+        return Math.floor(Math.max(0, shownWorkspaces.indexOf(ws)) / columns);
     }
     function getWsColumn(ws) {
-        // 1-indexed workspace, 0-indexed column
-        var normalCol = (ws - 1) % Config.options.overview.columns;
-        return (Config.options.overview.orderRightLeft ? Config.options.overview.columns - normalCol - 1 : normalCol);
+        // workspace id -> 0-indexed column
+        return Math.max(0, shownWorkspaces.indexOf(ws)) % columns;
     }
     function getWsInCell(ri, ci) {
-        // 1-indexed workspace, 0-indexed row and column index
-        return (Config.options.overview.orderBottomUp ? Config.options.overview.rows - ri - 1 : ri) * Config.options.overview.columns + (Config.options.overview.orderRightLeft ? Config.options.overview.columns - ci - 1 : ci) + 1
+        // 0-indexed row and column -> workspace id, 0 if the cell is unused
+        return shownWorkspaces[ri * columns + ci] ?? 0;
     }
 
     StyledRectangularShadow {
@@ -74,12 +81,6 @@ Item {
     }
     Rectangle { // Background
         id: overviewBackground
-        WindowGlass {
-            anchors.fill: parent
-            glassEnabled: (parent?.color.a ?? 0) > 0
-            cardRadius: parent?.radius ?? 0
-            tint: parent?.color ?? 'transparent'
-        }
         property real padding: 10
         anchors.fill: parent
         anchors.margins: Appearance.sizes.elevationMargin
@@ -87,7 +88,7 @@ Item {
         implicitWidth: workspaceColumnLayout.implicitWidth + padding * 2
         implicitHeight: workspaceColumnLayout.implicitHeight + padding * 2
         radius: root.largeWorkspaceRadius + padding
-        color: Appearance.colors.colUiSurfaceContainer
+        color: Appearance.colors.colBackgroundSurfaceContainer
 
         Column { // Workspaces
             id: workspaceColumnLayout
@@ -97,19 +98,20 @@ Item {
             spacing: workspaceSpacing
             
             Repeater {
-                model: Config.options.overview.rows
+                model: root.rows
                 delegate: Row {
                     id: row
                     required property int index
                     spacing: workspaceSpacing
 
                     Repeater { // Workspace repeater
-                        model: Config.options.overview.columns
+                        model: root.columns
                         Rectangle { // Workspace
                             id: workspace
                             required property int index
                             property int colIndex: index
-                            property int workspaceValue: root.workspaceGroup * root.workspacesShown + getWsInCell(row.index, colIndex)
+                            property int workspaceValue: root.getWsInCell(row.index, colIndex)
+                            visible: workspaceValue > 0
                             property color defaultWorkspaceColor: Appearance.colors.colSurfaceContainerLow
                             property color hoveredWorkspaceColor: ColorUtils.mix(defaultWorkspaceColor, Appearance.colors.colLayer1Hover, 0.1)
                             property color hoveredBorderColor: Appearance.colors.colLayer2Hover
@@ -119,9 +121,9 @@ Item {
                             implicitHeight: root.workspaceImplicitHeight
                             color: hoveredWhileDragging ? hoveredWorkspaceColor : defaultWorkspaceColor
                             property bool workspaceAtLeft: colIndex === 0
-                            property bool workspaceAtRight: colIndex === Config.options.overview.columns - 1
+                            property bool workspaceAtRight: colIndex === root.columns - 1
                             property bool workspaceAtTop: row.index === 0
-                            property bool workspaceAtBottom: row.index === Config.options.overview.rows - 1
+                            property bool workspaceAtBottom: row.index === root.rows - 1
                             topLeftRadius: (workspaceAtLeft && workspaceAtTop) ? root.largeWorkspaceRadius : root.smallWorkspaceRadius
                             topRightRadius: (workspaceAtRight && workspaceAtTop) ? root.largeWorkspaceRadius : root.smallWorkspaceRadius
                             bottomLeftRadius: (workspaceAtLeft && workspaceAtBottom) ? root.largeWorkspaceRadius : root.smallWorkspaceRadius
@@ -186,8 +188,7 @@ Item {
                         return ToplevelManager.toplevels.values.filter((toplevel) => {
                             const address = `0x${toplevel.HyprlandToplevel?.address}`
                             var win = windowByAddress[address]
-                            const inWorkspaceGroup = (root.workspaceGroup * root.workspacesShown < win?.workspace?.id && win?.workspace?.id <= (root.workspaceGroup + 1) * root.workspacesShown)
-                            return inWorkspaceGroup;
+                            return root.shownWorkspaces.includes(win?.workspace?.id);
                         })
                     }
                 }
@@ -202,12 +203,8 @@ Item {
                     scale: root.scale
                     widgetMonitor: HyprlandData.monitors.find(m => m.id == root.monitor.id)
                     windowData: windowByAddress[address]
-                    workspaceWidth: root.workspaceImplicitWidth
-                    workspaceHeight: root.workspaceImplicitHeight
 
                     property bool atInitPosition: (initX == x && initY == y)
-                    property real dragStartX: 0
-                    property real dragStartY: 0
 
                     // Offset on the canvas
                     property int workspaceColIndex: getWsColumn(windowData?.workspace.id)
@@ -220,9 +217,9 @@ Item {
                     // Radius
                     property real minRadius: Appearance.rounding.small
                     property bool workspaceAtLeft: workspaceColIndex === 0
-                    property bool workspaceAtRight: workspaceColIndex === Config.options.overview.columns - 1
+                    property bool workspaceAtRight: workspaceColIndex === root.columns - 1
                     property bool workspaceAtTop: workspaceRowIndex === 0
-                    property bool workspaceAtBottom: workspaceRowIndex === Config.options.overview.rows - 1
+                    property bool workspaceAtBottom: workspaceRowIndex === root.rows - 1
                     property bool workspaceAtTopLeft: (workspaceAtLeft && workspaceAtTop) 
                     property bool workspaceAtTopRight: (workspaceAtRight && workspaceAtTop) 
                     property bool workspaceAtBottomLeft: (workspaceAtLeft && workspaceAtBottom) 
@@ -265,61 +262,20 @@ Item {
                         onPressed: (mouse) => {
                             root.draggingFromWorkspace = windowData?.workspace.id
                             window.pressed = true
-                            window.dragging = true
-                            // Stop any lingering Behavior animation from previous release
-                            window.x = window.x
-                            window.y = window.y
-                            window.dragStartX = window.x
-                            window.dragStartY = window.y
                             window.Drag.active = true
                             window.Drag.source = window
                             window.Drag.hotSpot.x = mouse.x
                             window.Drag.hotSpot.y = mouse.y
+                            // console.log(`[OverviewWindow] Dragging window ${windowData?.address} from position (${window.x}, ${window.y})`)
                         }
                         onReleased: {
                             const targetWorkspace = root.draggingTargetWorkspace
                             window.pressed = false
-                            window.dragging = false
                             window.Drag.active = false
                             root.draggingFromWorkspace = -1
                             if (targetWorkspace !== -1 && targetWorkspace !== windowData?.workspace.id) {
-                                if (!window.windowData.floating) {
-                                    Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${targetWorkspace}, follow = false, window = "address:${window.windowData?.address}" })`)
-                                    // Animate non-float: predict final size (will fill workspace if alone)
-                                    const targetColIndex = getWsColumn(targetWorkspace)
-                                    const targetRowIndex = getWsRow(targetWorkspace)
-                                    const targetXOffset = (root.workspaceImplicitWidth + workspaceSpacing) * targetColIndex
-                                    const targetYOffset = (root.workspaceImplicitHeight + workspaceSpacing) * targetRowIndex
-                                    // Check if target workspace will have other windows
-                                    var otherWinCount = 0
-                                    var toplevels = ToplevelManager.toplevels.values
-                                    for (var i = 0; i < toplevels.length; i++) {
-                                        var t = toplevels[i]
-                                        var h = t.HyprlandToplevel
-                                        if (!h) continue
-                                        var addr = `0x${h.address}`
-                                        if (addr === window.windowData?.address) continue
-                                        var w = windowByAddress[addr]
-                                        if (w && !w.floating && w.workspace?.id === targetWorkspace) otherWinCount++
-                                    }
-                                    // If alone, use workspace size for centering; otherwise use current window size
-                                    var finalW = otherWinCount === 0 ? root.workspaceImplicitWidth : window.width
-                                    var finalH = otherWinCount === 0 ? root.workspaceImplicitHeight : window.height
-                                    window.x = targetXOffset + (root.workspaceImplicitWidth - finalW) / 2
-                                    window.y = targetYOffset + (root.workspaceImplicitHeight - finalH) / 2
-                                } else {
-                                    // Float: keep consistent screen position across workspaces
-                                    Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${targetWorkspace}, follow = false, window = "address:${window.windowData?.address}" })`)
-                                    // Use captured dragStart position (most accurate) instead of initX (may be stale)
-                                    const percentageX = (window.dragStartX - xOffset) / root.workspaceImplicitWidth
-                                    const percentageY = (window.dragStartY - yOffset) / root.workspaceImplicitHeight
-                                    const targetColIndex = getWsColumn(targetWorkspace)
-                                    const targetRowIndex = getWsRow(targetWorkspace)
-                                    const targetXOffset = (root.workspaceImplicitWidth + workspaceSpacing) * targetColIndex
-                                    const targetYOffset = (root.workspaceImplicitHeight + workspaceSpacing) * targetRowIndex
-                                    window.x = targetXOffset + percentageX * root.workspaceImplicitWidth
-                                    window.y = targetYOffset + percentageY * root.workspaceImplicitHeight
-                                }
+                                Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${targetWorkspace}, follow = false, window = "address:${window.windowData?.address}" })`)
+                                updateWindowPosition.restart()
                             }
                             else {
                                 if (!window.windowData.floating) {
@@ -336,10 +292,10 @@ Item {
 
                             if (event.button === Qt.LeftButton) {
                                 GlobalStates.overviewOpen = false
-                                Hyprland.dispatch(`hl.dsp.focus({ window = "address:${windowData.address}" })`)
+                                Hyprland.dispatch(`hl.dsp.focus({window = "address:${windowData.address}"})`)
                                 event.accepted = true
                             } else if (event.button === Qt.MiddleButton) {
-                                Hyprland.dispatch(`hl.dsp.window.close({ window = "address:${windowData.address}" })`)
+                                Hyprland.dispatch(`hl.dsp.window.close({window = "address:${windowData.address}"})`)
                                 event.accepted = true
                             }
                         }
@@ -364,9 +320,9 @@ Item {
                 height: root.workspaceImplicitHeight
                 color: "transparent"
                 property bool workspaceAtLeft: colIndex === 0
-                property bool workspaceAtRight: colIndex === Config.options.overview.columns - 1
+                property bool workspaceAtRight: colIndex === root.columns - 1
                 property bool workspaceAtTop: rowIndex === 0
-                property bool workspaceAtBottom: rowIndex === Config.options.overview.rows - 1
+                property bool workspaceAtBottom: rowIndex === root.rows - 1
                 topLeftRadius: (workspaceAtLeft && workspaceAtTop) ? root.largeWorkspaceRadius : root.smallWorkspaceRadius
                 topRightRadius: (workspaceAtRight && workspaceAtTop) ? root.largeWorkspaceRadius : root.smallWorkspaceRadius
                 bottomLeftRadius: (workspaceAtLeft && workspaceAtBottom) ? root.largeWorkspaceRadius : root.smallWorkspaceRadius
