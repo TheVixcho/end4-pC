@@ -36,6 +36,8 @@ El sistema no usa enlaces al repo: tras cambiar algo en `~/.config`, hay que cop
 - Música en la barra: anterior, pausa y siguiente (`Media.qml`). El centro es más ancho en pantallas de 1920 px o más.
 - Ecualizador de 10 bandas dentro de la isla de música (`EqPanel.qml`, `PlayerControl.qml`, `scripts/eq/eq.py`). Usa `filter-chain` de PipeWire como filtro inteligente; no usa EasyEffects. Primera vez en un equipo: `python3 ~/.config/quickshell/ii/scripts/eq/eq.py init`. Estado en `~/.local/state/quickshell/user/eq.json`.
 - La barra muestra un solo indicador de rendimiento, la RAM; CPU y swap se ven al pasar el ratón (`Resources.qml`).
+- El botón de la esquina abre Claude Code en kitty (`LeftSidebarButton.qml`). La barra lateral de IA sigue en `Super + A`.
+- El IPC del panel de música cambia `GlobalStates`, para no desconectar `Super + M` (`MediaControls.qml`).
 
 ## Probar cambios
 
