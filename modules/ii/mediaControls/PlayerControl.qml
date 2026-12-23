@@ -26,7 +26,7 @@ Item { // Player instance
     property int visualizerSmoothing: 2 // Number of points to average for smoothing
     property real radius
     property bool eqOpen: false
-    readonly property real eqHeight: 230
+    readonly property real eqHeight: 262
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
 

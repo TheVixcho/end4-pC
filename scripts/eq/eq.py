@@ -4,6 +4,8 @@
   eq.py init                 write the config and start the filter service
   eq.py set G1 ... G10       apply gains in dB (-12..12) and save them
   eq.py preset NAME
+  eq.py auto on|off          adapt the bands to whatever is playing
+  eq.py resume               restart auto mode after login, if it was on
 """
 import json, os, pathlib, subprocess, sys
 
@@ -33,10 +35,74 @@ def load():
     except (OSError, ValueError):
         return {"gains": [0] * 10, "preset": "Flat"}
 
-def save(gains):
-    name = next((n for n, g in PRESETS.items() if g == gains), "Custom")
+def save(gains, auto=False, manual=None):
+    name = "Auto" if auto else next((n for n, g in PRESETS.items() if g == gains), "Custom")
+    state = {"gains": gains, "preset": name, "auto": auto, "manual": manual or gains}
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps({"gains": gains, "preset": name}))
+    temp = STATE.with_suffix(".tmp")
+    temp.write_text(json.dumps(state))
+    temp.replace(STATE)  # the panel watches this file, never let it read half of it
+
+# Balance that auto mode aims for, per band, in dB relative to each other
+TARGET = [0, 2, 2, 0, -1, -2, -4, -6, -9, -14]
+UNIT = "eq-auto"
+
+def stop_daemon():
+    subprocess.run(["systemctl", "--user", "stop", UNIT], stderr=subprocess.DEVNULL)
+
+def start_daemon():
+    subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit={UNIT}",
+                    sys.executable, os.path.abspath(__file__), "daemon"], check=True)
+
+def daemon():
+    """Listen to the signal before the equalizer and nudge the bands towards TARGET."""
+    import numpy as np
+    rate, size = 48000, 48000  # one second per block
+    recorder = subprocess.Popen(
+        ["pw-record", "-P", "{ stream.capture.sink=true }", "--target", NODE,
+         "--raw", "--rate", str(rate), "--channels", "1", "--format", "f32", "-"],
+        stdout=subprocess.PIPE)
+    window = np.hanning(size)
+    freqs = np.fft.rfftfreq(size, 1 / rate)
+    masks = [(freqs >= f / 2 ** 0.5) & (freqs < f * 2 ** 0.5) for f in FREQS]
+    average, gains = None, load()["gains"]
+    while True:
+        block = recorder.stdout.read(size * 4)
+        if len(block) < size * 4:
+            sys.exit("audio capture stopped")
+        samples = np.frombuffer(block, dtype=np.float32)
+        if np.sqrt(np.mean(samples ** 2)) < 0.002:  # silence or a pause, keep what we have
+            continue
+        power = np.abs(np.fft.rfft(samples * window)) ** 2
+        energy = np.array([power[m].sum() for m in masks]) + 1e-12
+        average = energy if average is None else 0.8 * average + 0.2 * energy
+        level = 10 * np.log10(average)
+        error = np.array(TARGET) - level
+        wanted = 0.4 * (error - np.median(error))  # correct only part of it
+        limit = np.array([3, 4, 5, 5, 5, 5, 5, 5, 4, 3])
+        wanted = np.clip(wanted, -limit, limit)
+        # at most 1 dB per band per second, and ignore tiny differences
+        new = [g + (1 if w - g > 0.75 else -1 if w - g < -0.75 else 0) for g, w in zip(gains, wanted)]
+        if new != gains:
+            gains = new
+            state = load()
+            if not state.get("auto"):
+                return
+            save(gains, auto=True, manual=state.get("manual"))
+            write_conf(gains)
+            apply_live(gains)
+
+def set_auto(on):
+    state = load()
+    stop_daemon()
+    if on:
+        save(state["gains"], auto=True, manual=state["manual"] if state.get("auto") else state["gains"])
+        start_daemon()
+    else:
+        gains = state.get("manual", state["gains"])
+        save(gains)
+        write_conf(gains)
+        apply_live(gains)
 
 def write_conf(gains):
     nodes = [f'{{ type = builtin name = pre label = linear control = {{ "Mult" = {preamp(gains):.4f} "Add" = 0.0 }} }}']
@@ -81,10 +147,20 @@ def apply_live(gains):
 def main():
     command, args = sys.argv[1], sys.argv[2:]
     if command == "init":
-        gains = load()["gains"]
-        save(gains)
+        state = load()
+        gains = state["gains"]
+        save(gains, state.get("auto", False), state.get("manual"))
         write_conf(gains)
         subprocess.run(["systemctl", "--user", "enable", "--now", "filter-chain.service"], check=True)
+        return
+    if command == "auto":
+        return set_auto(args[0] == "on")
+    if command == "daemon":
+        return daemon()
+    if command == "resume":
+        if load().get("auto"):
+            stop_daemon()
+            start_daemon()
         return
     if command == "preset":
         gains = PRESETS[args[0]]
@@ -92,6 +168,7 @@ def main():
         gains = [max(-12, min(12, int(round(float(a))))) for a in args]
     else:
         sys.exit(__doc__)
+    stop_daemon()  # choosing by hand turns auto mode off
     save(gains)
     write_conf(gains)  # so the filter starts with the same gains next time
     apply_live(gains)

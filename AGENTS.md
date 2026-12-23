@@ -35,6 +35,7 @@ El sistema no usa enlaces al repo: tras cambiar algo en `~/.config`, hay que cop
 - Sin control de brillo en barra y esquinas, ni botón de teclado virtual.
 - Música en la barra: anterior, pausa y siguiente (`Media.qml`). El grupo de música es más ancho en pantallas de 1920 px o más.
 - Ecualizador de 10 bandas dentro de la isla de música (`EqPanel.qml`, `PlayerControl.qml`, `scripts/eq/eq.py`). Usa `filter-chain` de PipeWire como filtro inteligente; no usa EasyEffects. Primera vez en un equipo: `python3 ~/.config/quickshell/ii/scripts/eq/eq.py init`. Estado en `~/.local/state/quickshell/user/eq.json`.
+- Auto EQ: `eq.py auto on|off` lanza la unidad transitoria `eq-auto`, que escucha la señal antes del filtro y ajusta las bandas (necesita `python-numpy`). Se reactiva al iniciar sesión (`hypr/custom/execs.lua`).
 - La barra muestra un solo indicador de rendimiento, la RAM; CPU y swap se ven al pasar el ratón (`Resources.qml`).
 - El botón de la esquina abre Claude Code en kitty (`LeftSidebarButton.qml`). La barra lateral de IA sigue en `Super + A`.
 - Diseño de la barra (`BarContent.qml`): izquierda con Claude, ajustes, botones, escritorios, RAM y música; centro con el título de la ventana (`WindowTitle.qml`); derecha con clima, hora y bandeja. Grupos en forma de píldora (`BarGroup.qml`).

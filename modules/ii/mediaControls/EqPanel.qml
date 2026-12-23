@@ -14,6 +14,7 @@ Item {
     required property QtObject colors
     property var gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     property string preset: "Flat"
+    property bool auto: false
     readonly property string script: FileUtils.trimFileProtocol(`${Directories.scriptPath}/eq/eq.py`)
 
     function run(args) {
@@ -24,6 +25,7 @@ Item {
         next[index] = Math.round(value);
         root.gains = next;
         root.preset = "Custom";
+        root.auto = false;
         if (!applyTimer.running) applyTimer.start();
     }
 
@@ -43,6 +45,7 @@ Item {
             const state = JSON.parse(stateFile.text() || "{}");
             if (state.gains) root.gains = state.gains;
             if (state.preset) root.preset = state.preset;
+            root.auto = state.auto ?? false;
         }
     }
 
@@ -118,6 +121,26 @@ Item {
             }
         }
 
+        RippleButton { // Adapts the bands to what is playing
+            Layout.fillWidth: true
+            implicitHeight: 26
+            buttonRadius: Appearance.rounding.full
+            colBackground: root.auto ? root.colors.colPrimary : root.colors.colSecondaryContainer
+            colBackgroundHover: root.auto ? root.colors.colPrimaryHover : root.colors.colSecondaryContainerHover
+            colRipple: root.colors.colPrimaryActive
+            onClicked: {
+                applyTimer.stop();
+                root.auto = !root.auto;
+                root.run(["auto", root.auto ? "on" : "off"]);
+            }
+            contentItem: StyledText {
+                horizontalAlignment: Text.AlignHCenter
+                text: root.auto ? "✦ Auto: adaptándose a tu música" : "✦ Auto EQ"
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: root.auto ? root.colors.colOnPrimary : root.colors.colOnSecondaryContainer
+            }
+        }
+
         GridLayout {
             Layout.fillWidth: true
             columns: 4
@@ -139,6 +162,7 @@ Item {
                     colRipple: root.colors.colPrimaryActive
                     onClicked: {
                         applyTimer.stop();
+                        root.auto = false;
                         root.preset = modelData;
                         root.run(["preset", modelData]);
                     }
