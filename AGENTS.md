@@ -37,6 +37,7 @@ El sistema no usa enlaces al repo: tras cambiar algo en `~/.config`, hay que cop
 - Ecualizador de 10 bandas dentro de la isla de música (`EqPanel.qml`, `PlayerControl.qml`, `scripts/eq/eq.py`). Usa `filter-chain` de PipeWire como filtro inteligente; no usa EasyEffects. Primera vez en un equipo: `python3 ~/.config/quickshell/ii/scripts/eq/eq.py init`. Estado en `~/.local/state/quickshell/user/eq.json`.
 - La barra muestra un solo indicador de rendimiento, la RAM; CPU y swap se ven al pasar el ratón (`Resources.qml`).
 - El botón de la esquina abre Claude Code en kitty (`LeftSidebarButton.qml`). La barra lateral de IA sigue en `Super + A`.
+- Clima en la barra (`bar.weather` en `config.json`). La ciudad va en blanco en el repo por ser público; ponerla en `~/.config/illogical-impulse/config.json`.
 - El IPC del panel de música cambia `GlobalStates`, para no desconectar `Super + M` (`MediaControls.qml`).
 
 ## Probar cambios
