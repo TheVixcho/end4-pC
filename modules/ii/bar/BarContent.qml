@@ -14,17 +14,8 @@ Item { // Bar content region
     id: root
 
     property var screen: root.QsWindow.window?.screen
-    property var brightnessMonitor: Brightness.getMonitorForScreen(screen)
     property real useShortenedForm: (Appearance.sizes.barHellaShortenScreenWidthThreshold >= screen?.width) ? 2 : (Appearance.sizes.barShortenScreenWidthThreshold >= screen?.width) ? 1 : 0
-    readonly property int centerSideModuleWidth: (useShortenedForm == 2) ? Appearance.sizes.barCenterSideModuleWidthHellaShortened : (useShortenedForm == 1) ? Appearance.sizes.barCenterSideModuleWidthShortened : (screen?.width >= 1920) ? Appearance.sizes.barCenterSideModuleWidth + 140 : Appearance.sizes.barCenterSideModuleWidth - 50
-
-    component VerticalBarSeparator: Rectangle {
-        Layout.topMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.bottomMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.fillHeight: true
-        implicitWidth: 1
-        color: Appearance.colors.colOutlineVariant
-    }
+    readonly property bool wideScreen: (screen?.width ?? 0) >= 1920
 
     // Background shadow
     Loader {
@@ -48,77 +39,52 @@ Item { // Bar content region
         border.color: Appearance.colors.colLayer0Border
     }
 
-    FocusedScrollMouseArea { // Left side
-        id: barLeftSideMouseArea
-
+    MouseArea { // Left side background: opens the left sidebar
         anchors {
             top: parent.top
             bottom: parent.bottom
             left: parent.left
-            right: middleSection.left
+            right: leftRow.right
         }
-        implicitWidth: leftSectionRowLayout.implicitWidth
-        implicitHeight: Appearance.sizes.baseBarHeight
-
-        onPressed: event => {
-            if (event.button === Qt.LeftButton)
-                GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
-        }
-
-        // Visual content
-        RowLayout {
-            id: leftSectionRowLayout
-            anchors.fill: parent
-            spacing: 0
-
-            LeftSidebarButton { // Left sidebar button
-                id: leftSidebarButton
-                Layout.alignment: Qt.AlignVCenter
-                Layout.leftMargin: Appearance.rounding.screenRounding
-                colBackground: barLeftSideMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-            }
-
-            ActiveWindow {
-                Layout.leftMargin: 10 + (leftSidebarButton.visible ? 0 : Appearance.rounding.screenRounding)
-                Layout.rightMargin: Appearance.rounding.screenRounding
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                visible: root.useShortenedForm === 0
-            }
-        }
+        onPressed: GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen
     }
 
-    Row { // Middle section
-        id: middleSection
+    Row { // Left: buttons, workspaces, music
+        id: leftRow
         anchors {
             top: parent.top
             bottom: parent.bottom
-            horizontalCenter: parent.horizontalCenter
+            left: parent.left
+            leftMargin: Appearance.rounding.screenRounding
         }
-        spacing: 4
+        spacing: 6
 
         BarGroup {
-            id: leftCenterGroup
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: root.centerSideModuleWidth
 
-            Resources {
-                alwaysShowAllResources: root.useShortenedForm === 2
-                Layout.fillWidth: root.useShortenedForm === 2
+            LeftSidebarButton {
+                Layout.alignment: Qt.AlignVCenter
             }
-
-            Media {
-                visible: root.useShortenedForm < 2
-                Layout.fillWidth: true
+            RippleButton { // Shell settings
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: 28
+                implicitHeight: 28
+                buttonRadius: Appearance.rounding.full
+                onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellPath("settings.qml")])
+                contentItem: MaterialSymbol {
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "settings"
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: Appearance.colors.colOnLayer1
+                }
             }
-        }
-
-        VerticalBarSeparator {
-            visible: Config.options?.bar.borderless
+            UtilButtons {
+                visible: Config.options.bar.verbose
+                Layout.alignment: Qt.AlignVCenter
+            }
         }
 
         BarGroup {
-            id: middleCenterGroup
             anchors.verticalCenter: parent.verticalCenter
             padding: workspacesWidget.widgetPadding
 
@@ -159,41 +125,23 @@ Item { // Bar content region
             }
         }
 
-        VerticalBarSeparator {
-            visible: Config.options?.bar.borderless
-        }
-
-        MouseArea {
-            id: rightCenterGroup
+        BarGroup {
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: root.centerSideModuleWidth
-            implicitHeight: rightCenterGroupContent.implicitHeight
+            visible: root.useShortenedForm < 2
+            implicitWidth: root.wideScreen ? 440 : 250
 
-            onPressed: {
-                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
-            }
+            Resources {}
 
-            BarGroup {
-                id: rightCenterGroupContent
-                anchors.fill: parent
-
-                ClockWidget {
-                    showDate: (Config.options.bar.verbose && root.useShortenedForm < 2)
-                    Layout.alignment: Qt.AlignVCenter
-                    Layout.fillWidth: true
-                }
-
-                UtilButtons {
-                    visible: (Config.options.bar.verbose && root.useShortenedForm === 0)
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                BatteryIndicator {
-                    visible: (root.useShortenedForm < 2 && Battery.available)
-                    Layout.alignment: Qt.AlignVCenter
-                }
+            Media {
+                Layout.fillWidth: true
             }
         }
+    }
+
+    WindowTitle { // Middle: window title, centred on the screen
+        anchors.centerIn: parent
+        // Stays centred, so it can only grow as far as the closest side allows
+        maxWidth: 2 * Math.min(root.width / 2 - (leftRow.x + leftRow.width), rightRow.x - root.width / 2) - 16
     }
 
     FocusedScrollMouseArea { // Right side | scroll to change volume
@@ -202,11 +150,9 @@ Item { // Bar content region
         anchors {
             top: parent.top
             bottom: parent.bottom
-            left: middleSection.right
+            left: rightRow.left
             right: parent.right
         }
-        implicitWidth: rightSectionRowLayout.implicitWidth
-        implicitHeight: Appearance.sizes.baseBarHeight
 
         onScrollDown: Audio.decrementVolume();
         onScrollUp: Audio.incrementVolume();
@@ -217,7 +163,6 @@ Item { // Bar content region
             }
         }
 
-        // Visual content
         ScrollHint {
             reveal: barRightSideMouseArea.hovered
             icon: "volume_up"
@@ -226,125 +171,141 @@ Item { // Bar content region
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
         }
+    }
 
-        RowLayout {
-            id: rightSectionRowLayout
-            anchors.fill: parent
-            spacing: 5
-            layoutDirection: Qt.RightToLeft
+    RowLayout { // Right: weather, date and time, tray, status
+        id: rightRow
+        anchors {
+            top: parent.top
+            bottom: parent.bottom
+            right: parent.right
+        }
+        spacing: 6
 
-            RippleButton { // Right sidebar button
-                id: rightSidebarButton
+        Loader {
+            active: Config.options.bar.weather.enable
+            visible: active
+            sourceComponent: BarGroup {
+                WeatherBar {}
+            }
+        }
 
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                Layout.rightMargin: Appearance.rounding.screenRounding
-                Layout.fillWidth: false
+        MouseArea {
+            implicitWidth: clockGroup.implicitWidth
+            implicitHeight: clockGroup.implicitHeight
+            onPressed: GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
 
-                implicitWidth: indicatorsRowLayout.implicitWidth + 10 * 2
-                implicitHeight: indicatorsRowLayout.implicitHeight + 5 * 2
+            BarGroup {
+                id: clockGroup
+                padding: 12
 
-                buttonRadius: Appearance.rounding.full
-                colBackground: barRightSideMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-                colBackgroundHover: Appearance.colors.colLayer1Hover
-                colRipple: Appearance.colors.colLayer1Active
-                colBackgroundToggled: Appearance.colors.colSecondaryContainer
-                colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-                colRippleToggled: Appearance.colors.colSecondaryContainerActive
-                toggled: GlobalStates.sidebarRightOpen
-                property color colText: toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
-
-                Behavior on colText {
-                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+                ClockWidget {
+                    showDate: (Config.options.bar.verbose && root.useShortenedForm < 2)
+                    Layout.alignment: Qt.AlignVCenter
                 }
-
-                onPressed: {
-                    GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+                BatteryIndicator {
+                    visible: (root.useShortenedForm < 2 && Battery.available)
+                    Layout.alignment: Qt.AlignVCenter
                 }
+            }
+        }
 
-                RowLayout {
-                    id: indicatorsRowLayout
-                    anchors.centerIn: parent
-                    property real realSpacing: 15
-                    spacing: 0
+        SysTray {
+            visible: root.useShortenedForm === 0
+            Layout.fillWidth: false
+            Layout.fillHeight: true
+            invertSide: Config?.options.bar.bottom
+        }
 
-                    Revealer {
-                        reveal: Audio.sink?.audio?.muted ?? false
-                        Layout.fillHeight: true
-                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
-                        Behavior on Layout.rightMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "volume_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    Revealer {
-                        reveal: Audio.source?.audio?.muted ?? false
-                        Layout.fillHeight: true
-                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
-                        Behavior on Layout.rightMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "mic_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    HyprlandXkbIndicator {
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.rightMargin: indicatorsRowLayout.realSpacing
-                        color: rightSidebarButton.colText
-                    }
-                    Revealer {
-                        reveal: Notifications.silent || Notifications.unread > 0
-                        Layout.fillHeight: true
-                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
-                        implicitHeight: reveal ? notificationUnreadCount.implicitHeight : 0
-                        implicitWidth: reveal ? notificationUnreadCount.implicitWidth : 0
-                        Behavior on Layout.rightMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        NotificationUnreadCount {
-                            id: notificationUnreadCount
-                        }
+        RippleButton { // Right sidebar button
+            id: rightSidebarButton
+
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            Layout.rightMargin: Appearance.rounding.screenRounding
+            Layout.fillWidth: false
+
+            implicitWidth: indicatorsRowLayout.implicitWidth + 10 * 2
+            implicitHeight: indicatorsRowLayout.implicitHeight + 5 * 2
+
+            buttonRadius: Appearance.rounding.full
+            colBackground: barRightSideMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+            colBackgroundHover: Appearance.colors.colLayer1Hover
+            colRipple: Appearance.colors.colLayer1Active
+            colBackgroundToggled: Appearance.colors.colSecondaryContainer
+            colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+            colRippleToggled: Appearance.colors.colSecondaryContainerActive
+            toggled: GlobalStates.sidebarRightOpen
+            property color colText: toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
+
+            Behavior on colText {
+                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+            }
+
+            onPressed: {
+                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+            }
+
+            RowLayout {
+                id: indicatorsRowLayout
+                anchors.centerIn: parent
+                property real realSpacing: 15
+                spacing: 0
+
+                Revealer {
+                    reveal: Audio.sink?.audio?.muted ?? false
+                    Layout.fillHeight: true
+                    Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
+                    Behavior on Layout.rightMargin {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     MaterialSymbol {
-                        text: Network.materialSymbol
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
-                    }
-                    MaterialSymbol {
-                        Layout.leftMargin: indicatorsRowLayout.realSpacing
-                        visible: BluetoothStatus.available
-                        text: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
+                        text: "volume_off"
                         iconSize: Appearance.font.pixelSize.larger
                         color: rightSidebarButton.colText
                     }
                 }
-            }
-
-            SysTray {
-                visible: root.useShortenedForm === 0
-                Layout.fillWidth: false
-                Layout.fillHeight: true
-                invertSide: Config?.options.bar.bottom
-            }
-
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-            }
-
-            // Weather
-            Loader {
-                Layout.leftMargin: 4
-                active: Config.options.bar.weather.enable
-
-                sourceComponent: BarGroup {
-                    WeatherBar {}
+                Revealer {
+                    reveal: Audio.source?.audio?.muted ?? false
+                    Layout.fillHeight: true
+                    Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
+                    Behavior on Layout.rightMargin {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
+                    MaterialSymbol {
+                        text: "mic_off"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: rightSidebarButton.colText
+                    }
+                }
+                HyprlandXkbIndicator {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.rightMargin: indicatorsRowLayout.realSpacing
+                    color: rightSidebarButton.colText
+                }
+                Revealer {
+                    reveal: Notifications.silent || Notifications.unread > 0
+                    Layout.fillHeight: true
+                    Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
+                    implicitHeight: reveal ? notificationUnreadCount.implicitHeight : 0
+                    implicitWidth: reveal ? notificationUnreadCount.implicitWidth : 0
+                    Behavior on Layout.rightMargin {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
+                    NotificationUnreadCount {
+                        id: notificationUnreadCount
+                    }
+                }
+                MaterialSymbol {
+                    text: Network.materialSymbol
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: rightSidebarButton.colText
+                }
+                MaterialSymbol {
+                    Layout.leftMargin: indicatorsRowLayout.realSpacing
+                    visible: BluetoothStatus.available
+                    text: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: rightSidebarButton.colText
                 }
             }
         }

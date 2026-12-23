@@ -33,10 +33,11 @@ El sistema no usa enlaces al repo: tras cambiar algo en `~/.config`, hay que cop
 - La barra y el overview muestran solo los escritorios de su monitor (`WorkspaceModel.qml`, `Workspaces.qml`, `OverviewWidget.qml`).
 - Botón `+` en la barra para crear un escritorio (`BarContent.qml`).
 - Sin control de brillo en barra y esquinas, ni botón de teclado virtual.
-- Música en la barra: anterior, pausa y siguiente (`Media.qml`). El centro es más ancho en pantallas de 1920 px o más.
+- Música en la barra: anterior, pausa y siguiente (`Media.qml`). El grupo de música es más ancho en pantallas de 1920 px o más.
 - Ecualizador de 10 bandas dentro de la isla de música (`EqPanel.qml`, `PlayerControl.qml`, `scripts/eq/eq.py`). Usa `filter-chain` de PipeWire como filtro inteligente; no usa EasyEffects. Primera vez en un equipo: `python3 ~/.config/quickshell/ii/scripts/eq/eq.py init`. Estado en `~/.local/state/quickshell/user/eq.json`.
 - La barra muestra un solo indicador de rendimiento, la RAM; CPU y swap se ven al pasar el ratón (`Resources.qml`).
 - El botón de la esquina abre Claude Code en kitty (`LeftSidebarButton.qml`). La barra lateral de IA sigue en `Super + A`.
+- Diseño de la barra (`BarContent.qml`): izquierda con Claude, ajustes, botones, escritorios, RAM y música; centro con el título de la ventana (`WindowTitle.qml`); derecha con clima, hora y bandeja. Grupos en forma de píldora (`BarGroup.qml`).
 - Clima en la barra (`bar.weather` en `config.json`). La ciudad va en blanco en el repo por ser público; ponerla en `~/.config/illogical-impulse/config.json`.
 - El IPC del panel de música cambia `GlobalStates`, para no desconectar `Super + M` (`MediaControls.qml`).
 
