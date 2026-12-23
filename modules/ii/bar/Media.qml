@@ -6,7 +6,6 @@ import qs.modules.common.functions
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Hyprland
 
@@ -101,11 +100,6 @@ Item {
             elide: Text.ElideRight // Truncates the text on the right
             color: Appearance.colors.colOnLayer1
             text: `${cleanedTitle}${activePlayer?.trackArtist ? ' • ' + activePlayer.trackArtist : ''}`
-        }
-
-        BarMediaButton {
-            iconName: "equalizer"
-            onClicked: Quickshell.execDetached(["bash", "-c", "command -v easyeffects >/dev/null && exec easyeffects || notify-send Ecualizador 'Instala easyeffects y lsp-plugins-lv2'"])
         }
     }
 

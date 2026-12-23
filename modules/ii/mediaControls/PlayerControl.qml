@@ -25,6 +25,8 @@ Item { // Player instance
     property real maxVisualizerValue: 1000 // Max value in the data points
     property int visualizerSmoothing: 2 // Number of points to average for smoothing
     property real radius
+    property bool eqOpen: false
+    readonly property real eqHeight: 230
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
 
@@ -144,9 +146,24 @@ Item { // Player instance
             color: blendedColors.colPrimary
         }
 
+        EqPanel {
+            visible: root.eqOpen
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+                margins: 13
+            }
+            height: root.eqHeight - 13
+            colors: root.blendedColors
+        }
+
         RowLayout {
-            anchors.fill: parent
-            anchors.margins: 13
+            anchors {
+                fill: parent
+                margins: 13
+                bottomMargin: 13 + (root.eqOpen ? root.eqHeight : 0)
+            }
             spacing: 15
 
             Rectangle { // Art background
@@ -274,6 +291,10 @@ Item { // Player instance
                         TrackChangeButton {
                             iconName: "skip_next"
                             downAction: () => root.player?.next()
+                        }
+                        TrackChangeButton {
+                            iconName: "equalizer"
+                            downAction: () => root.eqOpen = !root.eqOpen
                         }
                     }
 

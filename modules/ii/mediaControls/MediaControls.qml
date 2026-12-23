@@ -135,7 +135,7 @@ Scope {
                         player: modelData
                         visualizerPoints: root.visualizerPoints
                         implicitWidth: root.widgetWidth
-                        implicitHeight: root.widgetHeight
+                        implicitHeight: root.widgetHeight + (eqOpen ? eqHeight : 0)
                         radius: root.popupRounding
                     }
                 }
