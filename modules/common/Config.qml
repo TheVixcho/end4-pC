@@ -163,6 +163,22 @@ Singleton {
 
             property JsonObject background: JsonObject {
                 property JsonObject widgets: JsonObject {
+                    property JsonObject lyrics: JsonObject {
+                        property bool enable: true
+                        property int workspace: 1
+                        property string placementStrategy: "free"
+                        property real x: 1900
+                        property real y: 120
+                    }
+                    property JsonObject deadlock: JsonObject {
+                        property bool enable: true
+                        property int workspace: 1 // 0: every workspace
+                        property string hero: "Haze"
+                        property int size: 420
+                        property string placementStrategy: "free"
+                        property real x: 80
+                        property real y: 500
+                    }
                     property JsonObject clock: JsonObject {
                         property bool enable: true
                         property bool showOnlyWhenLocked: false

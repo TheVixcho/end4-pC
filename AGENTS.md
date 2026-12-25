@@ -39,6 +39,7 @@ El sistema no usa enlaces al repo: tras cambiar algo en `~/.config`, hay que cop
 - La barra muestra un solo indicador de rendimiento, la RAM; CPU y swap se ven al pasar el ratón (`Resources.qml`).
 - El botón de la esquina abre Claude Code en kitty (`LeftSidebarButton.qml`). La barra lateral de IA sigue en `Super + A`.
 - Diseño de la barra (`BarContent.qml`): izquierda con Claude, ajustes, botones, escritorios, RAM y música; centro con el título de la ventana (`WindowTitle.qml`); derecha con clima, hora y bandeja. Grupos en forma de píldora (`BarGroup.qml`).
+- Widget decorativo de un héroe de Deadlock en el fondo del escritorio 1 (`background/widgets/deadlock/`, `scripts/deadlock/hero.py`). El arte se descarga a `~/.cache/quickshell/deadlock` y no se sube al repo. Héroe y tamaño en `background.widgets.deadlock`.
 - Clima en la barra (`bar.weather` en `config.json`). La ciudad va en blanco en el repo por ser público; ponerla en `~/.config/illogical-impulse/config.json`.
 - El IPC del panel de música cambia `GlobalStates`, para no desconectar `Super + M` (`MediaControls.qml`).
 

@@ -16,6 +16,8 @@ import Quickshell.Hyprland
 
 import qs.modules.ii.background.widgets
 import qs.modules.ii.background.widgets.clock
+import qs.modules.ii.background.widgets.deadlock
+import qs.modules.ii.background.widgets.lyrics
 import qs.modules.ii.background.widgets.weather
 
 Variants {
@@ -257,6 +259,33 @@ Variants {
                 FadeLoader {
                     shown: Config.options.background.widgets.weather.enable
                     sourceComponent: WeatherWidget {
+                        screenWidth: bgRoot.screen.width
+                        screenHeight: bgRoot.screen.height
+                        scaledScreenWidth: bgRoot.screen.width
+                        scaledScreenHeight: bgRoot.screen.height
+                        wallpaperScale: 1
+                    }
+                }
+
+                FadeLoader {
+                    shown: Config.options.background.widgets.lyrics.enable
+                        && bgRoot.monitor?.activeWorkspace?.id === Config.options.background.widgets.lyrics.workspace
+                        && !GlobalStates.screenLocked
+                    sourceComponent: LyricsWidget {
+                        screenWidth: bgRoot.screen.width
+                        screenHeight: bgRoot.screen.height
+                        scaledScreenWidth: bgRoot.screen.width
+                        scaledScreenHeight: bgRoot.screen.height
+                        wallpaperScale: 1
+                    }
+                }
+
+                FadeLoader {
+                    readonly property var entry: Config.options.background.widgets.deadlock
+                    shown: entry.enable
+                        && (entry.workspace === 0 || bgRoot.monitor?.activeWorkspace?.id === entry.workspace)
+                        && !GlobalStates.screenLocked
+                    sourceComponent: DeadlockWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height
                         scaledScreenWidth: bgRoot.screen.width
