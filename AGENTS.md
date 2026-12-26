@@ -41,6 +41,10 @@ El sistema no usa enlaces al repo: tras cambiar algo en `~/.config`, hay que cop
 - Diseño de la barra (`BarContent.qml`): izquierda con Claude, ajustes, botones, escritorios, RAM y música; centro con el título de la ventana (`WindowTitle.qml`); derecha con clima, hora y bandeja. Grupos en forma de píldora (`BarGroup.qml`).
 - Widget decorativo de un héroe de Deadlock en el fondo del escritorio 1 (`background/widgets/deadlock/`, `scripts/deadlock/hero.py`). El arte se descarga a `~/.cache/quickshell/deadlock` y no se sube al repo. Héroe y tamaño en `background.widgets.deadlock`.
 - Clima en la barra (`bar.weather` en `config.json`). La ciudad va en blanco en el repo por ser público; ponerla en `~/.config/illogical-impulse/config.json`.
+- Teclado US `altgr-intl`: AltGr + letra da á é í ó ú ñ ü (`hypr/custom/general.lua`).
+- Barra inferior autoocultable (`modules/ii/quickLaunch/QuickLaunch.qml`): accesos rápidos y todas las ventanas abiertas; el clic las minimiza o las muestra.
+- Minimizar con `Super + H` (escritorio oculto `special:minimized`) y recuperar con `Super + Shift + H`, en el escritorio de origen (etiqueta `origen-N`).
+- Widget con los atajos básicos en el escritorio 1 (`background/widgets/shortcuts/`). Actualizarlo si cambian los atajos.
 - El IPC del panel de música cambia `GlobalStates`, para no desconectar `Super + M` (`MediaControls.qml`).
 
 ## Probar cambios

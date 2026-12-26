@@ -119,14 +119,33 @@
         "showOnlyWhenLocked": false,
         "style": "cookie",
         "styleLocked": "cookie",
-        "x": 100,
-        "y": 100
+        "x": 595,
+        "y": 235
+      },
+      "deadlock": {
+        "enable": true,
+        "hero": "Haze",
+        "placementStrategy": "free",
+        "size": 420,
+        "workspace": 1,
+        "x": -10.70703125,
+        "y": 942.97265625
+      },
+      "lyrics": {
+        "enable": true,
+        "placementStrategy": "free",
+        "workspace": 1,
+        "x": 1900,
+        "y": 120
       },
       "weather": {
         "enable": false,
         "placementStrategy": "free",
         "x": 400,
         "y": 100
+      },
+      "shortcuts": {
+        "workspace": 1
       }
     }
   },
@@ -168,7 +187,7 @@
       "showKeyboardToggle": false,
       "showMicToggle": false,
       "showPerformanceProfileToggle": false,
-      "showScreenRecord": false,
+      "showScreenRecord": true,
       "showScreenSnip": true
     },
     "verbose": true,

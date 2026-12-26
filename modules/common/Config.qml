@@ -170,6 +170,13 @@ Singleton {
                         property real x: 1900
                         property real y: 120
                     }
+                    property JsonObject shortcuts: JsonObject {
+                        property bool enable: true
+                        property int workspace: 1 // 0: every workspace
+                        property string placementStrategy: "free"
+                        property real x: 60
+                        property real y: 90
+                    }
                     property JsonObject deadlock: JsonObject {
                         property bool enable: true
                         property int workspace: 1 // 0: every workspace
