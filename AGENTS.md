@@ -43,6 +43,7 @@ El sistema no usa enlaces al repo: tras cambiar algo en `~/.config`, hay que cop
 - Clima en la barra (`bar.weather` en `config.json`). La ciudad va en blanco en el repo por ser público; ponerla en `~/.config/illogical-impulse/config.json`.
 - Teclado US `altgr-intl`: AltGr + letra da á é í ó ú ñ ü (`hypr/custom/general.lua`).
 - Barra inferior autoocultable (`modules/ii/quickLaunch/QuickLaunch.qml`): accesos rápidos y todas las ventanas abiertas; el clic las minimiza o las muestra.
+- Mesa de sonido en la barra inferior: volumen general y por app (`modules/ii/quickLaunch/MixerPanel.qml`).
 - Minimizar con `Super + H` (escritorio oculto `special:minimized`) y recuperar con `Super + Shift + H`, en el escritorio de origen (etiqueta `origen-N`).
 - Widget con los atajos básicos en el escritorio 1 (`background/widgets/shortcuts/`). Actualizarlo si cambian los atajos.
 - El IPC del panel de música cambia `GlobalStates`, para no desconectar `Super + M` (`MediaControls.qml`).

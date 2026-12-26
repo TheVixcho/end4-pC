@@ -105,10 +105,21 @@ Scope {
                 exclusionMode: ExclusionMode.Ignore
                 exclusiveZone: 0
                 property bool shown: false
+                property bool mixerOpen: false
+                readonly property bool pointerInside: hover.hovered || mixerHover.hovered || mixer.dragging > 0
+                onPointerInsideChanged: {
+                    if (pointerInside) {
+                        hideTimer.stop();
+                        shown = true;
+                    } else {
+                        hideTimer.restart();
+                    }
+                }
                 readonly property real baseRowWidth: root.items.length * (root.iconBox + root.iconGap) - root.iconGap + root.separatorSpace
+                    + root.iconGap + root.iconBox + 9 // botón de la mesa de sonido
                 // Ancho fijo con sitio para la ampliación, para no redimensionar la ventana al moverse
-                implicitWidth: Math.max(baseRowWidth + 12 + 4 * root.maxGrow + 2 * Appearance.sizes.elevationMargin, 260)
-                implicitHeight: Appearance.sizes.hyprlandGapsOut + pill.height + root.maxGrow + 40 // icono ampliado y nombre
+                implicitWidth: Math.max(baseRowWidth + 12 + 4 * root.maxGrow + 2 * Appearance.sizes.elevationMargin, mixer.implicitWidth + 2 * Appearance.sizes.elevationMargin, 260)
+                implicitHeight: Appearance.sizes.hyprlandGapsOut + pill.height + Math.max(root.maxGrow + 40, mixer.implicitHeight + 16) // icono ampliado y nombre, o la mesa
                 property real mouseX: 0
                 property real zoom: hover.hovered ? 1 : 0
                 Behavior on zoom {
@@ -122,13 +133,19 @@ Scope {
                     const d = Math.min(Math.abs(mouseX - center) / root.reach, 1);
                     return root.iconBox + root.maxGrow * zoom * (1 + Math.cos(Math.PI * d)) / 2;
                 }
-                mask: Region { item: hoverArea }
+                mask: Region {
+                    item: hoverArea
+                    Region { item: mixer.visible ? mixer : null }
+                }
 
                 // Margen para que no desaparezca si el ratón se sale un instante
                 Timer {
                     id: hideTimer
-                    interval: 400
-                    onTriggered: win.shown = false
+                    interval: win.mixerOpen ? 900 : 400
+                    onTriggered: {
+                        win.shown = false;
+                        win.mixerOpen = false;
+                    }
                 }
 
                 StyledRectangularShadow {
@@ -209,7 +226,42 @@ Scope {
                                 }
                             }
                         }
+
+                        Rectangle { // separador antes de la mesa de sonido
+                            Layout.alignment: Qt.AlignBottom
+                            Layout.bottomMargin: root.iconBox * 0.2
+                            implicitWidth: 1
+                            implicitHeight: root.iconBox * 0.6
+                            Layout.leftMargin: 4 - root.iconGap / 2
+                            Layout.rightMargin: 4 - root.iconGap / 2
+                            color: Appearance.colors.colLayer0Border
+                        }
+
+                        RippleButton {
+                            Layout.alignment: Qt.AlignBottom
+                            implicitWidth: root.iconBox
+                            implicitHeight: root.iconBox
+                            buttonRadius: Appearance.rounding.full
+                            toggled: win.mixerOpen
+                            onClicked: win.mixerOpen = !win.mixerOpen
+                            contentItem: MaterialSymbol {
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: "tune"
+                                iconSize: 26
+                                color: win.mixerOpen ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer0
+                            }
+                        }
                     }
+                }
+
+                MixerPanel {
+                    id: mixer
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: pill.y - height - 8
+                    z: 1
+                    visible: win.mixerOpen && pill.visible
+                    HoverHandler { id: mixerHover }
                 }
 
                 // Oculta: solo una franja de 2 px en el borde. Visible: hasta el final de la barra.
@@ -223,14 +275,6 @@ Scope {
                     HoverHandler {
                         id: hover
                         onPointChanged: if (hovered) win.mouseX = hoverArea.x + point.position.x
-                        onHoveredChanged: {
-                            if (hovered) {
-                                hideTimer.stop();
-                                win.shown = true;
-                            } else {
-                                hideTimer.restart();
-                            }
-                        }
                     }
                 }
             }
